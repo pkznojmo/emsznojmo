@@ -8,7 +8,7 @@ async function authorize(request: Request) {
   return { user };
 }
 
-async function allRows<T>(load: (from: number, to: number) => Promise<{ data: T[] | null; error: { message: string } | null }>) {
+async function allRows<T>(load: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await load(from, from + 999);
