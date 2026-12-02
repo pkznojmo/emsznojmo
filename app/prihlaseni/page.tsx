@@ -3,6 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 
+function getPostLoginDestination() {
+  const requestedNext = new URLSearchParams(window.location.search).get('next');
+  return requestedNext?.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/dashboard';
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -20,7 +25,7 @@ export default function LoginPage() {
       } = await supabase.auth.getSession();
 
       if (session) {
-        window.location.href = '/dashboard';
+        window.location.href = getPostLoginDestination();
       } else {
         setCheckingAuth(false);
       }
@@ -33,7 +38,7 @@ export default function LoginPage() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
-        window.location.href = '/dashboard';
+        window.location.href = getPostLoginDestination();
       }
     });
 
@@ -74,7 +79,7 @@ export default function LoginPage() {
       }
 
       // Tvrdé přesměrování zajistí načtení nové relace pro Next.js
-      window.location.href = '/dashboard';
+      window.location.href = getPostLoginDestination();
     } catch (err: any) {
       setError(err.message);
       setLoading(false);
@@ -318,7 +323,8 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => {
-              window.location.href = '/registrace';
+              const destination = getPostLoginDestination();
+              window.location.href = destination === '/dashboard' ? '/registrace' : `/registrace?next=${encodeURIComponent(destination)}`;
             }}
             className="text-emerald-600 font-semibold hover:underline"
           >

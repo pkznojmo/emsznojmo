@@ -80,7 +80,7 @@ export default function RegisterPage() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, next: new URLSearchParams(window.location.search).get('next') }),
       });
 
       const data = await res.json();
@@ -112,7 +112,10 @@ export default function RegisterPage() {
             Na adresu <span className="font-semibold text-gray-900">{registeredEmail}</span> jsme ti právě poslali potvrzovací odkaz.
           </p>
           <button
-            onClick={() => router.push('/prihlaseni')}
+            onClick={() => {
+              const next = new URLSearchParams(window.location.search).get('next');
+              router.push(next ? `/prihlaseni?next=${encodeURIComponent(next)}` : '/prihlaseni');
+            }}
             className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition shadow-md"
           >
             Přejít na přihlášení

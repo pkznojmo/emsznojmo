@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { 
       email, password, firstName, lastName, phone, 
-      birthDate, address, clothingSize, goals, customer_note 
+      birthDate, address, clothingSize, goals, customer_note, next
     } = body;
 
     // 1. Validace povinných polí
@@ -44,13 +44,14 @@ export async function POST(request: Request) {
 
     // Získání domény z požadavku (funguje pro localhost i produkční https://www.emsznojmo.cz)
     const requestOrigin = request.headers.get('origin') || 'https://www.emsznojmo.cz';
+    const safeNext = typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/prihlaseni?verified=true';
 
     // 3. Registrace do Supabase Auth s nastavením přesměrovací URL
     const { data: authData, error: authError } = await supabaseAdmin.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: `${requestOrigin}/auth/callback`, // <-- DŮLEŽITÉ PRO SPRÁVNÉ OVĚŘENÍ
+        emailRedirectTo: `${requestOrigin}/auth/callback?next=${encodeURIComponent(safeNext)}`, // Ověření vrátí uživatele do požadované části účtu
         data: {
           first_name: firstName,
           last_name: lastName,
