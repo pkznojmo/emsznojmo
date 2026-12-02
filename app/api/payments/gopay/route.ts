@@ -21,6 +21,11 @@ const PACKAGES = {
 } as const;
 const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 const CLOTHING_PRICE_CZK = 990;
+const GIFT_PACKAGES = {
+  'gift-1': { credits: 1, amountCZK: 790, name: 'Dárkový poukaz – 1 lekce' },
+  'gift-10': { credits: 10, amountCZK: 6990, name: 'Dárkový poukaz – 10 lekcí' },
+  'gift-20': { credits: 20, amountCZK: 12800, name: 'Dárkový poukaz – 20 lekcí' },
+} as const;
 
 interface GoPayCreateResponse {
   id?: string | number;
@@ -83,7 +88,14 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const packageId = body.packageId;
-    const productType = body.productType === 'ems_clothing' ? 'ems_clothing' : 'credits';
+    const productType = body.productType === 'ems_clothing' ? 'ems_clothing' : body.productType === 'gift_voucher' ? 'gift_voucher' : 'credits';
+    if (productType === 'gift_voucher') {
+      const selected = typeof body.packageId === 'string' && Object.prototype.hasOwnProperty.call(GIFT_PACKAGES, body.packageId)
+        ? GIFT_PACKAGES[body.packageId as keyof typeof GIFT_PACKAGES] : null;
+      if (!selected) return NextResponse.json({ message: 'Vybraný poukaz není platný.' }, { status: 400 });
+      const payment = await createGoPayPayment({ userId: authData.user.id, email: authData.user.email || undefined, selected, orderType: 'gift_voucher' });
+      return NextResponse.json(payment);
+    }
     if (productType === 'ems_clothing') {
       const size = String(body.size || '').toUpperCase();
       if (!CLOTHING_SIZES.includes(size)) return NextResponse.json({ message: 'Vyberte platnou velikost oblečení.' }, { status: 400 });
@@ -174,7 +186,7 @@ async function createGoPayPayment({ userId, email, selected, orderType, orderId,
   userId: string;
   email?: string;
   selected: { credits: number; amountCZK: number; name: string };
-  orderType: 'credits' | 'ems_clothing';
+  orderType: 'credits' | 'ems_clothing' | 'gift_voucher';
   orderId?: string;
   size?: string;
 }) {
@@ -196,7 +208,7 @@ async function createGoPayPayment({ userId, email, selected, orderType, orderId,
       },
       amount: amountInHalers,
       currency: 'CZK',
-      order_number: `${orderType === 'credits' ? 'CREDIT' : 'CLOTH'}-${userId.slice(0, 8)}-${Date.now()}`,
+      order_number: `${orderType === 'credits' ? 'CREDIT' : orderType === 'gift_voucher' ? 'GIFT' : 'CLOTH'}-${userId.slice(0, 8)}-${Date.now()}`,
       order_description: selected.name,
       items: [
         {
@@ -210,11 +222,12 @@ async function createGoPayPayment({ userId, email, selected, orderType, orderId,
         { name: 'user_id', value: userId },
         { name: 'order_type', value: orderType },
         ...(orderType === 'credits' ? [{ name: 'credits', value: String(selected.credits) }] : []),
+        ...(orderType === 'gift_voucher' ? [{ name: 'credits', value: String(selected.credits) }, { name: 'amount_czk', value: String(selected.amountCZK) }] : []),
         ...(orderId ? [{ name: 'order_id', value: orderId }] : []),
         ...(size ? [{ name: 'size', value: size }] : []),
       ],
       callback: {
-        return_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/kredity?status=return&product=${orderType}${orderId ? `&order=${encodeURIComponent(orderId)}` : ''}`,
+        return_url: `${process.env.NEXT_PUBLIC_APP_URL}${orderType === 'gift_voucher' ? '/dashboard/poukazy' : '/dashboard/kredity'}?status=return&product=${orderType}${orderId ? `&order=${encodeURIComponent(orderId)}` : ''}`,
         notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/payments/gopay/notify`,
       },
       lang: 'CS',

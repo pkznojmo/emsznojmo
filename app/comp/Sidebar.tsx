@@ -17,7 +17,9 @@ import {
   UserCog,
   LucideIcon,
   Coins,
-  Shirt
+  Shirt,
+  Gift,
+  ClipboardList,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '../../lib/supabase';
@@ -37,6 +39,7 @@ const NAV_LINKS: NavLinkItem[] = [
   { href: "/dashboard/rezervace", label: "Rezervace", icon: Calendar },
   { href: "/dashboard/nova-lekce", label: "Nová lekce", icon: PlusCircle },
   { href: "/dashboard/kredity", label: "Kredity", icon: Coins },
+  { href: "/dashboard/poukazy", label: "Dárkové poukazy", icon: Gift },
 ];
 
 const TRAINER_LINKS: NavLinkItem[] = [
@@ -48,6 +51,7 @@ const TRAINER_LINKS: NavLinkItem[] = [
 
 const ADMIN_LINKS: NavLinkItem[] = [
   { href: "/dashboard/sprava-uzivatelu", label: "Správa uživatelů", icon: UserCog },
+  { href: "/dashboard/rezervace-prehled", label: "Rezervace – přehled", icon: ClipboardList },
   { href: "/dashboard/sprava-obleceni", label: "EMS oblečení", icon: Shirt },
 ];
 

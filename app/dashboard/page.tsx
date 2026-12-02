@@ -59,9 +59,16 @@ interface Reservation {
 }
 
 interface TrainerTrainingStats {
-  total: number;
+  completedToNow: number;
+  planned: number;
   thisMonth: number;
   lastMonth: number;
+}
+
+interface TrainerOverviewStat extends TrainerTrainingStats {
+  id: string;
+  name: string;
+  role: string;
 }
 
 function toLocalISODate(date: Date): string {
@@ -100,7 +107,9 @@ export default function DashboardPage() {
   const [trainerClients, setTrainerClients] = useState<any[]>([]);
   const [unassignedBookings, setUnassignedBookings] = useState<any[]>([]);
   const [globalClientsStats, setGlobalClientsStats] = useState<{ [key: string]: any }>({});
-  const [trainerTrainingStats, setTrainerTrainingStats] = useState<TrainerTrainingStats>({ total: 0, thisMonth: 0, lastMonth: 0 });
+  const [trainerTrainingStats, setTrainerTrainingStats] = useState<TrainerTrainingStats>({ completedToNow: 0, planned: 0, thisMonth: 0, lastMonth: 0 });
+  const [adminTrainerStats, setAdminTrainerStats] = useState<TrainerOverviewStat[]>([]);
+  const [adminTrainerStatsLoading, setAdminTrainerStatsLoading] = useState(false);
 
   // Stavy pro editaci profilu
   const [activeField, setActiveField] = useState<string | null>(null);
@@ -174,7 +183,7 @@ export default function DashboardPage() {
 
         const { data: allRes } = await supabase
           .from('reservations')
-          .select('date, user_id, status');
+          .select('date, user_id, status, time, trainer_id');
 
         const todayStr = toLocalISODate(new Date());
         const statsMap: { [key: string]: number } = {};
@@ -186,24 +195,36 @@ export default function DashboardPage() {
 
         const now = new Date();
         const currentMonthStart = toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1));
-        const nextMonthStart = toLocalISODate(new Date(now.getFullYear(), now.getMonth() + 1, 1));
         const lastMonthStart = toLocalISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1));
-        const { data: completedForTrainer } = await supabase
-          .from('reservations')
-          .select('date')
-          .eq('trainer_id', user.id)
-          .eq('status', 'COMPLETED')
-          .lt('date', nextMonthStart);
-        const trainerDates = (completedForTrainer || []).map((reservation) => reservation.date).filter(Boolean);
+        const trainerClientReservations = (trainerRes || []).filter((reservation) => Boolean(reservation.user_id));
+        const completedReservations = trainerClientReservations.filter((reservation) =>
+          ['COMPLETED', 'CONFIRMED'].includes(reservation.status) && parseReservationDateTime(reservation.date, reservation.time) <= now
+        );
+        const plannedReservations = trainerClientReservations.filter((reservation) =>
+          ['PENDING', 'CONFIRMED'].includes(reservation.status) && parseReservationDateTime(reservation.date, reservation.time) >= now
+        );
         setTrainerTrainingStats({
-          total: trainerDates.length,
-          thisMonth: trainerDates.filter((date) => date >= currentMonthStart).length,
-          lastMonth: trainerDates.filter((date) => date >= lastMonthStart && date < currentMonthStart).length,
+          completedToNow: completedReservations.length,
+          planned: plannedReservations.length,
+          thisMonth: completedReservations.filter((reservation) => reservation.date >= currentMonthStart && reservation.date <= todayStr).length,
+          lastMonth: completedReservations.filter((reservation) => reservation.date >= lastMonthStart && reservation.date < currentMonthStart).length,
         });
 
         setGlobalClientsStats(statsMap);
         setTrainerClients(trainerRes || []);
         setUnassignedBookings(freeRes || []);
+
+        if (profileData.role === 'ADMIN') {
+          setAdminTrainerStatsLoading(true);
+          const { data: sessionData } = await supabase.auth.getSession();
+          const accessToken = sessionData.session?.access_token;
+          if (accessToken) {
+            const response = await fetch('/api/admin/trainer-stats', { headers: { Authorization: `Bearer ${accessToken}` } });
+            const statsData = await response.json();
+            if (response.ok) setAdminTrainerStats(statsData.trainers || []);
+          }
+          setAdminTrainerStatsLoading(false);
+        }
       }
     }
 
@@ -479,8 +500,8 @@ const handleCancelReservation = async (id: string) => {
                   <UserCheck size={24} />
                 </div>
                 <div>
-                  <span className="text-xs text-gray-400 font-bold uppercase tracking-wider block">Absolvované lekce</span>
-                  <span className="text-2xl font-black text-gray-800">{trainerTrainingStats.total} <span className="text-xs font-normal text-gray-500">celkem</span></span>
+                  <span className="text-xs text-gray-400 font-bold uppercase tracking-wider block">Dokončené lekce s klientem</span>
+                  <span className="text-2xl font-black text-gray-800">{trainerTrainingStats.completedToNow} <span className="text-xs font-normal text-gray-500">do současné hodiny</span></span>
                   <div className="mt-1 text-xs text-gray-500">Tento měsíc <strong className="text-indigo-700">{trainerTrainingStats.thisMonth}</strong> · Minulý měsíc <strong className="text-indigo-700">{trainerTrainingStats.lastMonth}</strong></div>
                 </div>
               </div>
@@ -490,8 +511,8 @@ const handleCancelReservation = async (id: string) => {
                   <UserPlus size={24} />
                 </div>
                 <div>
-                  <span className="text-xs text-gray-400 font-bold uppercase tracking-wider block">Čeká na trenéra</span>
-                  <span className="text-2xl font-black text-orange-600">{unassignedBookings.length} <span className="text-xs font-normal text-gray-500">volných lekcí</span></span>
+                  <span className="text-xs text-gray-400 font-bold uppercase tracking-wider block">Naplánované lekce s klientem</span>
+                  <span className="text-2xl font-black text-orange-600">{trainerTrainingStats.planned} <span className="text-xs font-normal text-gray-500">nadcházejících</span></span>
                 </div>
               </div>
 
@@ -555,6 +576,23 @@ const handleCancelReservation = async (id: string) => {
             </>
           )}
         </div>
+
+        {profile?.role === 'ADMIN' && (
+          <section className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
+            <div className="mb-4">
+              <h2 className="text-base font-bold text-gray-900">Přehled všech trenérů</h2>
+              <p className="mt-1 text-xs text-gray-500">Počítají se potvrzené nebo dokončené lekce s klientem, jejichž čas už uplynul.</p>
+            </div>
+            {adminTrainerStatsLoading ? <p className="py-6 text-center text-sm text-gray-500">Načítám přehled trenérů…</p> : adminTrainerStats.length === 0 ? <p className="py-6 text-center text-sm text-gray-500">Statistiky trenérů se nepodařilo načíst.</p> : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[700px] text-left text-sm">
+                  <thead><tr className="border-b border-gray-100 text-[11px] uppercase tracking-wide text-gray-400"><th className="px-3 py-3 font-bold">Trenér</th><th className="px-3 py-3 font-bold">Odtrénováno do teď</th><th className="px-3 py-3 font-bold">Naplánováno</th><th className="px-3 py-3 font-bold">Tento měsíc</th><th className="px-3 py-3 font-bold">Minulý měsíc</th></tr></thead>
+                  <tbody>{adminTrainerStats.map((trainer) => <tr key={trainer.id} className="border-b border-gray-50 last:border-0"><td className="px-3 py-3 font-semibold text-gray-800">{trainer.name}{trainer.role === 'ADMIN' && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-600">Admin</span>}</td><td className="px-3 py-3 font-bold text-gray-800">{trainer.completedToNow}</td><td className="px-3 py-3 font-bold text-orange-600">{trainer.planned}</td><td className="px-3 py-3 font-bold text-indigo-700">{trainer.thisMonth}</td><td className="px-3 py-3 font-bold text-indigo-700">{trainer.lastMonth}</td></tr>)}</tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* ========================================================================= */}
         {/* SEKCE 2: HLAVNÍ OPERAČNÍ BLOK (PRO TRENÉRA A ADMINA / PRO KLIENTA) */}

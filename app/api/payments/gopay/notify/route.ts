@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { processCreditPayment, type GoPayPaymentDetails } from '@/lib/gopay-credit';
 import { isClothingPayment, processClothingPayment, type GoPayClothingPaymentDetails } from '@/lib/gopay-clothing';
 import { getSupabaseAdmin } from '@/lib/clothing-store';
+import { isGiftVoucherPayment, processGiftVoucherPayment } from '@/lib/gift-vouchers';
 
 const GOPAY_BASE_URL = process.env.GOPAY_ENV === 'production' 
   ? 'https://gate.gopay.cz/api' 
@@ -68,8 +69,10 @@ export async function GET(req: Request) {
     if (!paymentDetails?.state) throw new Error('GoPay odpověď neobsahuje stav platby.');
 
     const clothingPayment = await isClothingPayment(paymentDetails as GoPayClothingPaymentDetails);
+    const giftVoucherPayment = await isGiftVoucherPayment(paymentDetails);
     if (paymentDetails.state === 'PAID') {
       if (clothingPayment) await processClothingPayment(paymentDetails as GoPayClothingPaymentDetails);
+      else if (giftVoucherPayment) await processGiftVoucherPayment(paymentDetails);
       else await processCreditPayment(paymentDetails);
     } else if (clothingPayment && ['CANCELED', 'TIMEOUTED', 'FAILED'].includes(paymentDetails.state)) {
       const params = paymentDetails.additional_params || paymentDetails.custom_params || [];

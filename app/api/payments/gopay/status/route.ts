@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { processCreditPayment, type GoPayPaymentDetails } from '@/lib/gopay-credit';
 import { isClothingPayment, processClothingPayment, type GoPayClothingPaymentDetails } from '@/lib/gopay-clothing';
 import { getSupabaseAdmin } from '@/lib/clothing-store';
+import { isGiftVoucherPayment, processGiftVoucherPayment } from '@/lib/gift-vouchers';
 
 const supabaseAnon = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -92,8 +93,10 @@ export async function GET(req: Request) {
     }
 
     const clothingPayment = await isClothingPayment(paymentDetails as GoPayClothingPaymentDetails);
+    const giftVoucherPayment = await isGiftVoucherPayment(paymentDetails);
     if (paymentDetails.state === 'PAID') {
       if (clothingPayment) await processClothingPayment(paymentDetails as GoPayClothingPaymentDetails);
+      else if (giftVoucherPayment) await processGiftVoucherPayment(paymentDetails);
       else await processCreditPayment(paymentDetails);
     } else if (clothingPayment && ['CANCELED', 'TIMEOUTED', 'FAILED'].includes(paymentDetails.state)) {
       const params = paymentDetails.additional_params || paymentDetails.custom_params || [];
@@ -106,7 +109,7 @@ export async function GET(req: Request) {
       }
     }
 
-    return NextResponse.json({ state: paymentDetails.state, productType: clothingPayment ? 'ems_clothing' : 'credits' });
+    return NextResponse.json({ state: paymentDetails.state, productType: clothingPayment ? 'ems_clothing' : giftVoucherPayment ? 'gift_voucher' : 'credits' });
   } catch (error) {
     console.error('Chyba při ověřování GoPay platby:', error);
     return NextResponse.json(
