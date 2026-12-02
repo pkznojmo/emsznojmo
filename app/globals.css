@@ -1,1 +1,24 @@
 @import "tailwindcss";
+
+@keyframes voucher-snowfall {
+  0% { transform: translate3d(0, -16px, 0) rotate(0deg); }
+  100% { transform: translate3d(24px, 180px, 0) rotate(120deg); }
+}
+
+.voucher-snowflake {
+  animation: voucher-snowfall 7s linear infinite;
+}
+
+.voucher-snowflake-delay {
+  animation-delay: -3.5s;
+}
+
+.voucher-snowflake-slow {
+  animation-duration: 10s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voucher-snowflake {
+    animation: none;
+  }
+}
