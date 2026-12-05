@@ -84,7 +84,10 @@ export async function GET(req: Request) {
       throw new Error('GoPay odpověď neobsahuje stav platby.');
     }
 
-    const params = paymentDetails.additional_params || paymentDetails.custom_params;
+    const params = [
+      ...(Array.isArray(paymentDetails.additional_params) ? paymentDetails.additional_params : []),
+      ...(Array.isArray(paymentDetails.custom_params) ? paymentDetails.custom_params : []),
+    ];
     const paymentUserId = Array.isArray(params)
       ? params.find((param) => param.name === 'user_id')?.value
       : undefined;
