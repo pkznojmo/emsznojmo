@@ -14,6 +14,15 @@ const GOPAY_BASE_URL = process.env.GOPAY_ENV === 'production'
   ? 'https://gate.gopay.cz/api' 
   : 'https://gw.sandbox.gopay.com/api';
 
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'string' && error) return error;
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return fallback;
+}
+
 async function getAccessToken(): Promise<string> {
   const authHeader = Buffer.from(`${process.env.GOPAY_CLIENT_ID}:${process.env.GOPAY_CLIENT_SECRET}`).toString('base64');
   const res = await fetch(`${GOPAY_BASE_URL}/oauth2/token`, {
@@ -116,7 +125,7 @@ export async function GET(req: Request) {
   } catch (error) {
     console.error('Chyba při ověřování GoPay platby:', error);
     return NextResponse.json(
-      { message: error instanceof Error ? error.message : 'Chyba při dotazu na stav platby.' },
+      { message: getErrorMessage(error, 'Chyba při dotazu na stav platby.') },
       { status: 500 }
     );
   }
