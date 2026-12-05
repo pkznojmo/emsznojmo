@@ -76,64 +76,15 @@ function GiftVouchersContent() {
     setError('');
     void (async () => {
       try {
-        const image = new Image();
-        image.src = '/gift-voucher-template.png';
-        await image.decode();
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 1440;
-        canvas.height = 720;
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('Poukaz se nepodařilo připravit.');
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-        const fields = [
-          { x: 231, width: 125, value: String(voucher.credits), font: 'bold 25px Arial' },
-          { x: 523, width: 146, value: new Date(voucher.expires_at).toLocaleDateString('cs-CZ'), font: 'bold 21px Arial' },
-          { x: 853, width: 185, value: voucher.code, font: 'bold 16px Arial' },
-        ];
-        for (const field of fields) {
-          context.fillStyle = '#101820';
-          context.font = field.font;
-          context.textBaseline = 'alphabetic';
-          context.fillText(field.value, field.x + 7, 556, field.width - 12);
-        }
-
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
-        const jpegBytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (char) => char.charCodeAt(0));
-        const encoder = new TextEncoder();
-        const ascii = (value: string) => encoder.encode(value);
-        const pieces: Uint8Array[] = [];
-        const offsets: number[] = [0];
-        let length = 0;
-        const append = (piece: Uint8Array) => { pieces.push(piece); length += piece.length; };
-        append(ascii('%PDF-1.4\n'));
-        const objects = [
-          '<< /Type /Catalog /Pages 2 0 R >>',
-          '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-          '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>',
-          null,
-          '<< /Length 32 >>\nstream\nq 842 0 0 421 0 87 cm /Im0 Do Q\nendstream',
-        ];
-        objects.forEach((object, index) => {
-          offsets.push(length);
-          append(ascii(`${index + 1} 0 obj\n`));
-          if (index === 3) {
-            append(ascii(`<< /Type /XObject /Subtype /Image /Width 1440 /Height 720 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`));
-            append(jpegBytes);
-            append(ascii('\nendstream'));
-          } else {
-            append(ascii(object || ''));
-          }
-          append(ascii('\nendobj\n'));
+        const token = await accessToken();
+        const response = await fetch(`/api/gift-vouchers/pdf?id=${encodeURIComponent(voucher.id)}`, {
+          headers: { Authorization: `Bearer ${token}` },
         });
-        const xrefOffset = length;
-        append(ascii(`xref\n0 ${offsets.length}\n0000000000 65535 f \n${offsets.slice(1).map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`));
-        const pdfBuffer = new ArrayBuffer(length);
-        const pdfBytes = new Uint8Array(pdfBuffer);
-        let offset = 0;
-        pieces.forEach((piece) => { pdfBytes.set(piece, offset); offset += piece.length; });
-        const url = URL.createObjectURL(new Blob([pdfBuffer], { type: 'application/pdf' }));
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.message || 'Poukaz se nepodařilo stáhnout.');
+        }
+        const url = URL.createObjectURL(await response.blob());
         const anchor = document.createElement('a');
         anchor.href = url;
         anchor.download = `ems-poukaz-${voucher.code}.pdf`;
@@ -141,7 +92,7 @@ function GiftVouchersContent() {
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch (downloadError) {
         console.error('PDF poukazu se nepodařilo vytvořit:', downloadError);
-        setError('PDF poukazu se nepodařilo stáhnout. Zkuste to prosím znovu.');
+        setError(downloadError instanceof Error ? downloadError.message : 'PDF poukazu se nepodařilo stáhnout. Zkuste to prosím znovu.');
       }
     })();
   };
