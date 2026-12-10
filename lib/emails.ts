@@ -76,6 +76,7 @@ function getGoogleCalendarUrl(
     action: 'TEMPLATE',
     text: title,
     dates: `${formatGCalDate(start)}/${formatGCalDate(end)}`,
+    ctz: 'Europe/Prague',
     details: description,
     location: 'EMS Znojmo',
   });
@@ -90,6 +91,9 @@ async function generateIcsBuffer(
   description: string
 ): Promise<Buffer> {
   const event: EventAttributes = {
+    // Reservation times are Prague wall-clock times. Keep them floating in
+    // the ICS file instead of having the server timezone reinterpret them as UTC.
+    startOutputType: 'local',
     start: [
       start.getFullYear(),
       start.getMonth() + 1,

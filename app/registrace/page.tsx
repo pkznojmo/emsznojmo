@@ -27,6 +27,7 @@ export default function RegisterPage() {
     clothingSize: 'M',
     goals: '',
     customer_note: '',
+    membershipConsent: false,
   });
 
   const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -322,6 +323,19 @@ export default function RegisterPage() {
               )}
             </div>
           </div>
+
+          <label htmlFor="membershipConsent" className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-relaxed text-gray-700">
+            <input
+              id="membershipConsent"
+              name="membershipConsent"
+              type="checkbox"
+              required
+              checked={formData.membershipConsent}
+              onChange={(e) => setFormData(prev => ({ ...prev, membershipConsent: e.target.checked }))}
+              className="mt-1 h-4 w-4 shrink-0 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            <span>Žádám o přijetí za člena Plaveckého klubu Znojmo z. s. a beru na vědomí, že členství v klubu je podmínkou využívání EMS lekcí.</span>
+          </label>
 
           {/* Tlačítko */}
           <button

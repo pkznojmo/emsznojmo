@@ -40,6 +40,8 @@ interface UserProfile {
   goals: string | null;
   customer_note?: string | null;
   role: string;
+  membership_status?: 'ACTION_REQUIRED' | 'PENDING_REVIEW' | 'VERIFIED' | 'CANCELLED';
+  membership_requested_at?: string | null;
 }
 
 interface Reservation {
@@ -126,6 +128,10 @@ export default function DashboardPage() {
   // Heslo
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState({ text: '', isError: false });
+  const [membershipConsent, setMembershipConsent] = useState(false);
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [membershipCancelLoading, setMembershipCancelLoading] = useState(false);
+  const [membershipMessage, setMembershipMessage] = useState('');
 
   // Načtení dat
   const fetchData = async () => {
@@ -400,6 +406,49 @@ const handleCancelReservation = async (id: string) => {
     }
   };
 
+  const submitMembershipRequest = async () => {
+    if (!membershipConsent) return;
+    setMembershipLoading(true);
+    setMembershipMessage('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch('/api/membership-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ consent: true }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Žádost se nepodařilo uložit.');
+      setProfile(prev => prev ? { ...prev, membership_status: result.status, membership_requested_at: new Date().toISOString() } : prev);
+      setMembershipMessage(result.message || 'Žádost byla zaznamenána.');
+    } catch (error) {
+      setMembershipMessage(error instanceof Error ? error.message : 'Žádost se nepodařilo uložit.');
+    } finally {
+      setMembershipLoading(false);
+    }
+  };
+
+  const cancelMembership = async () => {
+    if (!window.confirm('Opravdu chcete ukončit své členství v Plaveckém klubu Znojmo? Zrušení členství zablokuje nové rezervace EMS. Kredity a historii účtu zachováme.')) return;
+    setMembershipCancelLoading(true);
+    setMembershipMessage('');
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch('/api/membership-cancel', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session?.access_token || ''}` },
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Členství se nepodařilo zrušit.');
+      setProfile(prev => prev ? { ...prev, membership_status: 'CANCELLED' } : prev);
+      setMembershipMessage(result.message || 'Vystoupení z klubu bylo zaznamenáno.');
+    } catch (error) {
+      setMembershipMessage(error instanceof Error ? error.message : 'Členství se nepodařilo zrušit.');
+    } finally {
+      setMembershipCancelLoading(false);
+    }
+  };
+
   const { upcomingReservations, pastReservations } = useMemo(() => {
     const now = new Date();
     const upcoming: Reservation[] = [];
@@ -438,6 +487,40 @@ const handleCancelReservation = async (id: string) => {
 
       {/* Hlavní obsah */}
       <main className="flex-1 p-4 md:p-8 lg:p-10 max-w-7xl mx-auto overflow-y-auto w-full space-y-8 pb-24 md:pb-12">
+
+        {profile && !isTrainer && profile.membership_status !== 'VERIFIED' && (
+          <section className="rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950 shadow-sm" aria-labelledby="membership-title">
+            <h2 id="membership-title" className="text-lg font-extrabold">Členství v Plaveckém klubu Znojmo</h2>
+            <p className="mt-2 text-sm leading-relaxed">EMS lekce jsou poskytovány v rámci činnosti Plaveckého klubu Znojmo, z. s. a jsou určeny výhradně členům klubu. Pro další využívání EMS lekcí potvrďte žádost o členství.</p>
+            {profile.membership_status === 'CANCELLED' ? (
+              <div className="mt-4 space-y-3">
+                <p className="rounded-xl bg-white/70 p-3 text-sm font-semibold">Vaše vystoupení z klubu je zaznamenané. Pro obnovení členství potvrďte souhlas níže; členství se aktivuje ihned.</p>
+                <label className="flex items-start gap-3 text-sm leading-relaxed">
+                  <input type="checkbox" checked={membershipConsent} onChange={(event) => setMembershipConsent(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 rounded border-amber-400 text-emerald-700 focus:ring-emerald-600" />
+                  <span>Žádám o přijetí za člena Plaveckého klubu Znojmo z. s. a beru na vědomí, že členství v klubu je podmínkou využívání EMS lekcí.</span>
+                </label>
+                <button type="button" disabled={!membershipConsent || membershipLoading} onClick={() => void submitMembershipRequest()} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{membershipLoading ? 'Aktivuji členství…' : 'Obnovit členství'}</button>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                <label className="flex items-start gap-3 text-sm leading-relaxed">
+                  <input type="checkbox" checked={membershipConsent} onChange={(event) => setMembershipConsent(event.target.checked)} className="mt-1 h-4 w-4 shrink-0 rounded border-amber-400 text-emerald-700 focus:ring-emerald-600" />
+                  <span>Žádám o přijetí za člena Plaveckého klubu Znojmo z. s. a beru na vědomí, že členství v klubu je podmínkou využívání EMS lekcí.</span>
+                </label>
+                <button type="button" disabled={!membershipConsent || membershipLoading} onClick={() => void submitMembershipRequest()} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{membershipLoading ? 'Odesílám žádost…' : 'Potvrdit souhlas a požádat o členství'}</button>
+              </div>
+            )}
+            {membershipMessage && <p className="mt-3 text-sm font-semibold" role="status">{membershipMessage}</p>}
+          </section>
+        )}
+
+        {profile && !isTrainer && profile.membership_status === 'VERIFIED' && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="membership-cancel-title">
+            <h2 id="membership-cancel-title" className="text-base font-bold text-slate-900">Členství v Plaveckém klubu Znojmo</h2>
+            <p className="mt-1 text-sm text-slate-600">Členství můžete ukončit ze svého účtu. Tím se zablokují nové EMS rezervace; kredity a historie účtu zůstanou zachované.</p>
+            <button type="button" disabled={membershipCancelLoading} onClick={() => void cancelMembership()} className="mt-4 rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50">{membershipCancelLoading ? 'Ukončuji členství…' : 'Ukončit členství'}</button>
+          </section>
+        )}
         
         {/* HEADER */}
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm">

@@ -775,7 +775,35 @@ export default function ObchodniPodminkyPage() {
           {/* 15 */}
           <section className="mb-14">
             <h2 className="mb-6 border-b border-gray-200 pb-3 text-2xl font-bold text-gray-950">
-              15. Závěrečná ustanovení
+              15. Členství v Plaveckém klubu Znojmo
+            </h2>
+            <div className="space-y-6">
+              <p><strong>63.</strong> EMS lekce jsou poskytovány v rámci činnosti Plaveckého klubu Znojmo, z. s. a jsou určeny výhradně jeho členům. Čerpání EMS lekcí je podmíněno trváním členství v klubu.</p>
+              <p><strong>64.</strong> Zákazník se stává členem Plaveckého klubu Znojmo, z. s. okamžikem odeslání žádosti o členství při registraci nebo v uživatelském účtu. Členství se v evidenci klubu aktivuje automaticky a trvá po dobu, kdy je v účtu vedeno jako aktivní.</p>
+              <p><strong>65.</strong> U již existujících účtů zůstávají zachovány kredity a historie tréninků. Stávající zákazník se stává členem po potvrzení členství a odeslání žádosti ve svém účtu. Stav členství a čas potvrzení se zaznamenávají v uživatelském účtu.</p>
+              <p><strong>66.</strong> Členství končí okamžikem, kdy zákazník v uživatelském účtu odešle žádost o jeho ukončení nebo požádá o zrušení EMS účtu. Žádost o zrušení účtu lze podat také na e-mailu info@pkznojmo.cz. Od ukončení členství nelze objednávat další EMS lekce. Dosavadní kredity a historie účtu zůstávají zachovány; kredity lze čerpat po opětovném aktivování členství.</p>
+            </div>
+          </section>
+
+          {/* 16 */}
+          <section className="mb-14">
+            <h2 className="mb-6 border-b border-gray-200 pb-3 text-2xl font-bold text-gray-950">
+              16. Dárkové poukazy
+            </h2>
+            <div className="space-y-6">
+              <p><strong>67.</strong> Dárkový poukaz lze zakoupit na hodnotu nebo na počet lekcí podle aktuální nabídky. Rozhodující je hodnota nebo počet lekcí uvedený u konkrétního poukazu při nákupu.</p>
+              <p><strong>68.</strong> Poukaz je převoditelný na jinou osobu až do jeho uplatnění. K uplatnění slouží unikátní kód, který držitel zadá ve svém uživatelském účtu. Poukaz lze použít pouze jednou; po uplatnění již kód nelze převést ani použít znovu.</p>
+              <p><strong>69.</strong> Poukaz platí 3 měsíce od nákupu, není-li na poukazu výslovně uvedena jiná doba. Datum konce platnosti je uvedeno u poukazu a po jeho uplynutí poukaz zaniká.</p>
+              <p><strong>70.</strong> Je-li hodnota poukazu nižší než cena zvoleného balíčku nebo služby, držitel rozdíl doplatí. Poukaz na lekce se po uplatnění připíše jako odpovídající počet lekcí. Nevyčerpaný zůstatek peněžního poukazu lze použít na další objednávku do konce jeho platnosti; nevzniká nárok na výplatu zůstatku v hotovosti.</p>
+              <p><strong>71.</strong> Nevyčerpaná část poukazu se po uplynutí platnosti nevrací. Vrácení ceny nebo její části je možné, pokud na něj vznikne nárok podle právních předpisů nebo těchto podmínek; případná refundace se provede způsobem uvedeným v článku 3 těchto podmínek.</p>
+              <p><strong>72.</strong> Poukaz opravňuje k čerpání EMS lekcí pouze osobu, jejíž členství v Plaveckém klubu Znojmo, z. s. bylo ověřeno. Samotné vlastnictví nebo uplatnění poukazu členství nenahrazuje.</p>
+            </div>
+          </section>
+
+          {/* 17 */}
+          <section className="mb-14">
+            <h2 className="mb-6 border-b border-gray-200 pb-3 text-2xl font-bold text-gray-950">
+              17. Závěrečná ustanovení
             </h2>
 
             <div className="space-y-6">
@@ -803,8 +831,8 @@ export default function ObchodniPodminkyPage() {
               </p>
 
               <p>
-                <strong>62.</strong> Tyto obchodní podmínky nabývají účinnosti
-                dne 26. září 2026.
+                <strong>73.</strong> Tyto obchodní podmínky nabývají účinnosti
+                dne 10. prosince 2026.
               </p>
             </div>
           </section>

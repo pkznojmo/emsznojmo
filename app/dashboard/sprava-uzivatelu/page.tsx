@@ -18,6 +18,8 @@ interface UserProfile {
   role: string;
   credit_balance: number;
   created_at: string;
+  membership_status?: 'ACTION_REQUIRED' | 'PENDING_REVIEW' | 'VERIFIED' | 'CANCELLED';
+  membership_requested_at?: string | null;
 }
 
 interface Trainer {
@@ -237,6 +239,9 @@ export default function AdminUsersPage() {
 
     setIsSubmitting(true);
     try {
+      if (selectedUser.membership_status !== 'VERIFIED') {
+        throw new Error('Zákazník nemá ověřené členství v Plaveckém klubu Znojmo.');
+      }
       let currentCredits = selectedUser.credit_balance || 0;
 
       if (deductCredit) {
@@ -343,6 +348,7 @@ export default function AdminUsersPage() {
                   <th className="px-6 py-4">Uživatel</th>
                   <th className="px-6 py-4">Kontakty</th>
                   <th className="px-6 py-4">Role (Změna)</th>
+                  <th className="px-6 py-4">Členství v PK Znojmo</th>
                   <th className="px-6 py-4 text-center">Kredity</th>
                   <th className="px-6 py-4 text-right">Rychlé akce</th>
                 </tr>
@@ -350,7 +356,7 @@ export default function AdminUsersPage() {
               <tbody className="divide-y divide-gray-100">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
                       Nenalezeni žádní uživatelé.
                     </td>
                   </tr>
@@ -387,6 +393,12 @@ export default function AdminUsersPage() {
                           <option value="TRAINER">TRAINER</option>
                           <option value="ADMIN">ADMIN</option>
                         </select>
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`inline-flex rounded-lg border px-3 py-1.5 text-xs font-bold ${user.membership_status === 'VERIFIED' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                          {user.membership_status === 'VERIFIED' ? 'Člen' : 'Není člen'}
+                        </span>
+                        {user.membership_requested_at && <p className="mt-1 text-[10px] text-gray-400">Žádost {new Date(user.membership_requested_at).toLocaleDateString('cs-CZ')}</p>}
                       </td>
                       <td className="px-6 py-4 text-center">
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-700 font-bold rounded-lg border border-emerald-100">

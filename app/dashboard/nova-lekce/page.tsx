@@ -269,7 +269,7 @@ export default function NewLessonPage() {
 
       const res = await fetch('/api/reservations', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token || ''}` },
         body: JSON.stringify({
           user_id: userId,
           trainer_id: targetTrainerId,

@@ -3,9 +3,16 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 
-function getPostLoginDestination() {
+function getRequestedDestination() {
   const requestedNext = new URLSearchParams(window.location.search).get('next');
   return requestedNext?.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : '/dashboard';
+}
+
+async function getPostLoginDestination(userId: string) {
+  const { data: profile } = await supabase.from('profiles').select('role, membership_status').eq('id', userId).maybeSingle();
+  const role = String(profile?.role || '').toUpperCase();
+  if (profile && !['ADMIN', 'TRAINER'].includes(role) && profile.membership_status !== 'VERIFIED') return '/dashboard';
+  return getRequestedDestination();
 }
 
 export default function LoginPage() {
@@ -25,7 +32,7 @@ export default function LoginPage() {
       } = await supabase.auth.getSession();
 
       if (session) {
-        window.location.href = getPostLoginDestination();
+        window.location.href = await getPostLoginDestination(session.user.id);
       } else {
         setCheckingAuth(false);
       }
@@ -38,7 +45,7 @@ export default function LoginPage() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
-        window.location.href = getPostLoginDestination();
+        void getPostLoginDestination(session.user.id).then((destination) => { window.location.href = destination; });
       }
     });
 
@@ -54,7 +61,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const { error: authError } =
+      const { data: authData, error: authError } =
         await supabase.auth.signInWithPassword({
           email,
           password,
@@ -79,7 +86,7 @@ export default function LoginPage() {
       }
 
       // Tvrdé přesměrování zajistí načtení nové relace pro Next.js
-      window.location.href = getPostLoginDestination();
+      window.location.href = await getPostLoginDestination(authData.user.id);
     } catch (err: any) {
       setError(err.message);
       setLoading(false);
@@ -323,7 +330,7 @@ export default function LoginPage() {
           <button
             type="button"
             onClick={() => {
-              const destination = getPostLoginDestination();
+              const destination = getRequestedDestination();
               window.location.href = destination === '/dashboard' ? '/registrace' : `/registrace?next=${encodeURIComponent(destination)}`;
             }}
             className="text-emerald-600 font-semibold hover:underline"

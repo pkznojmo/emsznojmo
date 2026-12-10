@@ -152,6 +152,10 @@ export default function PricelistPage() {
           </div>
 
         </div>
+        <p className="mt-6 text-center text-xs text-slate-400">
+          EMS lekce jsou určeny členům Plaveckého klubu Znojmo, z. s. Více v{' '}
+          <Link href="/obchodni-podminky" className="underline underline-offset-2 hover:text-slate-600">obchodních podmínkách</Link>.
+        </p>
       </section>
 
       {/* --- INFORMATIVNÍ SEO BLOK: CO JE VŽDY V CENĚ --- */}

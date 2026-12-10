@@ -19,12 +19,16 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { 
       email, password, firstName, lastName, phone, 
-      birthDate, address, clothingSize, goals, customer_note, next
+      birthDate, address, clothingSize, goals, customer_note, next,
+      membershipConsent
     } = body;
 
     // 1. Validace povinných polí
     if (!email || !password || !firstName || !lastName || !phone) {
       return NextResponse.json({ error: 'Vyplňte prosím všechna povinná pole.' }, { status: 400 });
+    }
+    if (membershipConsent !== true) {
+      return NextResponse.json({ error: 'Pro registraci je nutné požádat o členství v Plaveckém klubu Znojmo.' }, { status: 400 });
     }
 
     // 2. Bezpečná kontrola existence e-mailu přes maybeSingle()
@@ -70,6 +74,7 @@ export async function POST(request: Request) {
 
     // Ošetření prázdného data narození
     const formattedBirthDate = birthDate && birthDate.trim() !== '' ? birthDate : null;
+    const membershipRequestedAt = new Date().toISOString();
 
     // 4. Zápis/Aktualizace v tabulce profiles pomocí UPSERT
     const { error: profileError } = await supabaseAdmin
@@ -87,6 +92,12 @@ export async function POST(request: Request) {
           goals: goals || null,
           customer_note: customer_note || null,
           role: 'CLIENT',
+          membership_status: 'VERIFIED',
+          membership_requested_at: membershipRequestedAt,
+          bylaws_consented_at: null,
+          bylaws_version: null,
+          membership_verified_at: membershipRequestedAt,
+          membership_verified_by: null,
         },
       ], { onConflict: 'id' });
 
@@ -95,6 +106,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ 
         error: `Chyba profilu: ${profileError.message}` 
       }, { status: 500 });
+    }
+
+    const { error: membershipError } = await supabaseAdmin
+      .from('club_memberships')
+      .upsert({
+        user_id: authData.user.id,
+        status: 'active',
+        statutes_version: null,
+        accepted_at: membershipRequestedAt,
+        activated_at: membershipRequestedAt,
+        cancelled_at: null,
+        updated_at: membershipRequestedAt,
+      }, { onConflict: 'user_id' });
+    if (membershipError) {
+      console.error('Club membership request could not be saved:', membershipError);
+      return NextResponse.json({ error: 'Registraci jsme přijali, ale žádost o členství se nepodařilo uložit. Kontaktujte prosím klub.' }, { status: 500 });
     }
 
     return NextResponse.json({ 

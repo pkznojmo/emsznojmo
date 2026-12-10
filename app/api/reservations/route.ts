@@ -13,6 +13,10 @@ export async function POST(request: Request) {
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const bearerToken = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!bearerToken) return NextResponse.json({ error: 'Přihlaste se pro vytvoření rezervace.' }, { status: 401 });
+    const { data: authData, error: authError } = await supabase.auth.getUser(bearerToken);
+    if (authError || !authData.user) return NextResponse.json({ error: 'Přihlášení vypršelo. Znovu se přihlaste.' }, { status: 401 });
     const body = await request.json();
 
     const {
@@ -30,16 +34,25 @@ export async function POST(request: Request) {
     if (!user_id || !date || !time || !customerEmail) {
       return NextResponse.json({ error: 'Vyplňte prosím všechna povinná pole.' }, { status: 400 });
     }
+    if (user_id !== authData.user.id) return NextResponse.json({ error: 'Rezervaci lze vytvořit pouze pro přihlášený účet.' }, { status: 403 });
 
     // 2. KONTROLA A ODEČTENÍ KREDITU UŽIVAETLE
     const { data: userProfile, error: profileError } = await supabase
       .from('profiles')
-      .select('credit_balance')
+      .select('credit_balance, membership_status')
       .eq('id', user_id)
       .single();
 
     if (profileError || !userProfile) {
       return NextResponse.json({ error: 'Uživatel nenalezen.' }, { status: 400 });
+    }
+    if (userProfile.membership_status !== 'VERIFIED') {
+      return NextResponse.json({ error: 'Rezervace EMS jsou dostupné pouze ověřeným členům Plaveckého klubu Znojmo. Podejte žádost v uživatelském účtu a vyčkejte na její vyřízení.' }, { status: 403 });
+    }
+    const { data: clubMembership, error: membershipError } = await supabase.from('club_memberships')
+      .select('status').eq('user_id', user_id).maybeSingle();
+    if (membershipError || clubMembership?.status !== 'active') {
+      return NextResponse.json({ error: 'Členství v Plaveckém klubu Znojmo není aktivní. Kontaktujte prosím klub.' }, { status: 403 });
     }
 
     if ((userProfile.credit_balance || 0) < 1) {
