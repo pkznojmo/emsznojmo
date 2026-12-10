@@ -164,9 +164,9 @@ export default function HomePage() {
                 <span className="text-xs font-bold text-[#73C2BE] bg-[#73C2BE]/10 px-2 py-0.5 rounded-md uppercase tracking-wider inline-block">Aktivní proměna postavy</span>
                 <h3 className="text-xl font-extrabold text-[#1E388C] uppercase">Permanentka 10 vstupů</h3>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-4xl font-black text-[#1E388C]">6 900</span>
+                  <span className="text-4xl font-black text-[#1E388C]">6 990</span>
                   <span className="text-lg font-bold text-[#1E388C]">Kč</span>
-                  <span className="text-xs text-slate-400 font-medium ml-2">(690 Kč / lekce)</span>
+                  <span className="text-xs text-slate-400 font-medium ml-2">(699 Kč / lekce)</span>
                 </div>
                 <p className="text-sm text-slate-600 leading-relaxed font-medium">
                   Kompletní individuální péče trenéra na každé lekci, zapůjčení veškerého čistého vybavení je započteno v ceně. Platnost permanentky jsou celé 4 měsíce.

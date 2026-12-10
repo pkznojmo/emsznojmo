@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -336,6 +337,13 @@ export default function RegisterPage() {
             />
             <span>Žádám o přijetí za člena Plaveckého klubu Znojmo z. s. a beru na vědomí, že členství v klubu je podmínkou využívání EMS lekcí.</span>
           </label>
+
+          <p className="-mt-3 text-xs leading-relaxed text-gray-500">
+            Informace o tom, jak zpracováváme vaše osobní údaje, najdete v{' '}
+            <Link href="/ochrana-udaju" className="font-semibold text-emerald-700 underline underline-offset-2">
+              zásadách ochrany osobních údajů
+            </Link>.
+          </p>
 
           {/* Tlačítko */}
           <button

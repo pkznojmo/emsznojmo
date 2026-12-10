@@ -77,9 +77,9 @@ export default function PricelistPage() {
               </div>
               
               <div className="flex items-baseline gap-1 py-2 border-t border-b border-slate-100">
-                <span className="text-4xl font-black text-[#1E388C]">690</span>
+                <span className="text-4xl font-black text-[#1E388C]">699</span>
                 <span className="text-m font-bold text-[#1E388C]">Kč / lekce</span>
-                <span className="text-xs text-[#2986BF] font-bold ml-2">6 900 Kč</span>
+                <span className="text-xs text-[#2986BF] font-bold ml-2">6 990 Kč</span>
               </div>
 
               <ul className="space-y-3 text-sm text-slate-700 font-medium">
